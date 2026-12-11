@@ -3,63 +3,165 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>LongTail Scout — AI agent for Solana long-tail tokens</title>
-<meta name="description" content="An AI agent that scans trending and brand-new Solana pools via CoinGecko, verifies every mint on-chain, and scores risk vs opportunity.">
+<title>LongTail Scout — Solana Long-Tail Token Intelligence</title>
+<meta name="description" content="An AI agent that scans trending and brand-new Solana pools via CoinGecko, verifies every mint on-chain, and scores risk versus opportunity.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230a0e14'/%3E%3Ccircle cx='14' cy='14' r='7' fill='none' stroke='%232dd4bf' stroke-width='2.5'/%3E%3Cline x1='19' y1='19' x2='26' y2='26' stroke='%232dd4bf' stroke-width='2.5' stroke-linecap='round'/%3E%3C/svg%3E">
 </head>
 <body>
-<header class="hero">
-  <div class="wrap">
-    <div class="badge">CoinGecko × Superteam · Long Tail Hackathon · AI Agents track</div>
-    <h1>🔭 LongTail Scout</h1>
-    <p class="tagline">An AI agent that hunts long-tail Solana tokens — it scans what is
-      moving on CoinGecko, verifies every mint on-chain, and tells you what is
-      worth watching, what to treat with caution, and what to avoid.</p>
-    <div class="meta" id="scan-meta">Loading latest scan…</div>
-    <div class="stats" id="scan-stats"></div>
+
+<div class="bg" aria-hidden="true">
+  <div class="bg-glow bg-glow-a"></div>
+  <div class="bg-glow bg-glow-b"></div>
+  <div class="bg-grid"></div>
+</div>
+
+<header class="topbar">
+  <div class="wrap topbar-inner">
+    <a class="brand" href="#">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 32 32" width="20" height="20"><circle cx="14" cy="14" r="7" fill="none" stroke="currentColor" stroke-width="2.5"/><line x1="19" y1="19" x2="26" y2="26" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>
+      </span>
+      <span class="brand-name">LongTail<em>Scout</em></span>
+    </a>
+    <nav class="topnav">
+      <a href="#scan">Latest scan</a>
+      <a href="#methodology">Methodology</a>
+      <a href="https://github.com/savyznv1/longtail-scout" target="_blank" rel="noopener">GitHub</a>
+    </nav>
+    <div class="topbar-badge">CoinGecko × Superteam · Long Tail Hackathon</div>
   </div>
 </header>
 
-<main class="wrap">
-  <section>
-    <h2>Latest scan</h2>
-    <div class="filters" role="group" aria-label="Filter by verdict">
-      <button data-filter="all" class="active">All</button>
-      <button data-filter="Watch">👀 Watch</button>
-      <button data-filter="Caution">⚠️ Caution</button>
-      <button data-filter="Avoid">⛔ Avoid</button>
+<section class="hero">
+  <div class="wrap">
+    <div class="hero-eyebrow"><span class="pulse-dot" aria-hidden="true"></span> AI Agents track · Solana mainnet · Live scan data</div>
+    <h1>Intelligence for the<br><span class="grad">long tail of Solana.</span></h1>
+    <p class="tagline">LongTail Scout is an autonomous agent that discovers trending and
+      brand-new Solana pools through CoinGecko, verifies every mint directly on-chain,
+      and scores each token for risk versus opportunity — with the reasoning shown,
+      never just a number.</p>
+
+    <div class="hero-stats" id="scan-stats" aria-live="polite">
+      <div class="hstat skeleton"><b>—</b><span>Loading scan</span></div>
     </div>
+    <p class="scan-meta" id="scan-meta">Fetching latest scan…</p>
+  </div>
+</section>
+
+<main class="wrap">
+  <section id="scan" class="scan-section">
+    <div class="section-head">
+      <div>
+        <h2>Latest scan</h2>
+        <p class="section-sub">Ranked by composite score. Every token verified against Solana RPC before scoring.</p>
+      </div>
+      <div class="legend" aria-label="Verdict legend">
+        <span class="legend-item"><i class="dot dot-watch"></i>Watch ≥ 65</span>
+        <span class="legend-item"><i class="dot dot-caution"></i>Caution 45–64</span>
+        <span class="legend-item"><i class="dot dot-avoid"></i>Avoid &lt; 45</span>
+      </div>
+    </div>
+
+    <div class="toolbar">
+      <div class="filters" role="group" aria-label="Filter by verdict">
+        <button data-filter="all" class="active">All tokens</button>
+        <button data-filter="Watch">Watch</button>
+        <button data-filter="Caution">Caution</button>
+        <button data-filter="Avoid">Avoid</button>
+      </div>
+      <div class="toolbar-right">
+        <label class="search">
+          <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><line x1="16.5" y1="16.5" x2="21" y2="21" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          <input id="search" type="search" placeholder="Search symbol or name…" autocomplete="off">
+        </label>
+        <label class="sort">
+          <span>Sort</span>
+          <select id="sort">
+            <option value="score">Score</option>
+            <option value="liquidity">Liquidity</option>
+            <option value="change24">24h change</option>
+            <option value="volume">Volume 24h</option>
+            <option value="holders">Holders</option>
+          </select>
+        </label>
+      </div>
+    </div>
+
     <div id="tokens" class="grid"><p class="muted">Loading tokens…</p></div>
+    <p class="result-count muted" id="result-count"></p>
   </section>
 
-  <section class="panel">
-    <h2>How the agent works</h2>
-    <ol class="steps">
-      <li><strong>Discover</strong> — pulls trending and brand-new Solana pools from
-        CoinGecko's on-chain (GeckoTerminal) endpoints, so it sees tokens hours
-        before they ever get a CoinGecko listing page.</li>
-      <li><strong>Verify</strong> — every candidate mint is checked against Solana
-        mainnet RPC: is the mint authority revoked, can wallets be frozen, how
-        concentrated is supply among the largest holders?</li>
-      <li><strong>Score</strong> — a transparent 0–100 composite: momentum 25 ·
-        liquidity &amp; turnover 25 · holder spread 20 · authority safety 15 ·
-        trust &amp; age 15.</li>
-      <li><strong>Explain</strong> — each token gets a verdict
-        (<em>Watch ≥ 65 · Caution 45–64 · Avoid &lt; 45</em>) with plain-language
-        reasons and risk flags, never just a number.</li>
+  <section id="methodology" class="panel">
+    <div class="section-head">
+      <div>
+        <h2>How the agent works</h2>
+        <p class="section-sub" id="methodology-text"></p>
+      </div>
+    </div>
+
+    <ol class="flow">
+      <li>
+        <span class="flow-num">01</span>
+        <h3>Discover</h3>
+        <p>Pulls trending and brand-new Solana pools from CoinGecko's on-chain
+          (GeckoTerminal) endpoints — surfacing tokens hours before they ever
+          receive a CoinGecko listing page.</p>
+      </li>
+      <li>
+        <span class="flow-num">02</span>
+        <h3>Verify on-chain</h3>
+        <p>Every candidate mint is checked against Solana mainnet RPC: mint
+          authority, freeze authority, supply, and pool program. Holder
+          distribution and honeypot signals come from CoinGecko token-info.</p>
+      </li>
+      <li>
+        <span class="flow-num">03</span>
+        <h3>Score</h3>
+        <p>A transparent 0–100 composite across five weighted components —
+          no black box, every sub-score is published per token.</p>
+        <ul class="weights">
+          <li><span>Momentum</span><b>25</b></li>
+          <li><span>Liquidity &amp; turnover</span><b>25</b></li>
+          <li><span>Holder spread</span><b>20</b></li>
+          <li><span>Authority safety</span><b>15</b></li>
+          <li><span>Trust &amp; age</span><b>15</b></li>
+        </ul>
+      </li>
+      <li>
+        <span class="flow-num">04</span>
+        <h3>Verdict</h3>
+        <p>Watch, Caution, or Avoid — each with plain-language reasons and
+          explicit risk flags, so a human can audit the agent's judgement
+          in seconds.</p>
+      </li>
     </ol>
-    <p class="muted" id="methodology"></p>
-    <h3>CoinGecko endpoints used</h3>
-    <ul class="mono" id="endpoints"></ul>
-    <p class="muted">Holder concentration is computed from the 20 largest token
-      accounts and includes pool vaults, so it is an upper bound, not proof of
-      insider control. This is research tooling, not financial advice.</p>
+
+    <div class="endpoints">
+      <h3>Data sources</h3>
+      <ul class="mono" id="endpoints"></ul>
+      <p class="muted small">Holder concentration is computed from the largest token
+        accounts and includes pool vaults, so it is an upper bound — not proof of
+        insider control. LongTail Scout is research tooling, not financial advice.</p>
+    </div>
   </section>
 </main>
 
-<footer class="wrap muted">
-  Built for the Long Tail hackathon · Data: CoinGecko API + Solana mainnet RPC ·
-  <span id="generated-at"></span>
+<footer>
+  <div class="wrap footer-inner">
+    <div>
+      <span class="brand-name small">LongTail<em>Scout</em></span>
+      <p>Built for the Long Tail hackathon — CoinGecko × Superteam, AI Agents track.</p>
+    </div>
+    <div class="footer-meta">
+      <p>Data: CoinGecko API · Solana mainnet RPC</p>
+      <p id="generated-at"></p>
+      <p class="muted">Not financial advice. Always verify before trading.</p>
+    </div>
+  </div>
 </footer>
 
 <script src="app.js"></script>
