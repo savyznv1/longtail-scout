@@ -39,6 +39,33 @@ function scoreRing(score) {
   </div>`;
 }
 
+function sparkline(points, change24) {
+  if (!points || points.length < 2) return "";
+  const w = 260, h = 44, pad = 2;
+  const min = Math.min(...points), max = Math.max(...points);
+  const span = max - min || max || 1;
+  const step = (w - pad * 2) / (points.length - 1);
+  const coords = points.map((p, i) =>
+    `${(pad + i * step).toFixed(1)},${(h - pad - ((p - min) / span) * (h - pad * 2)).toFixed(1)}`);
+  const up = points[points.length - 1] >= points[0];
+  const cls = up ? "spark-up" : "spark-down";
+  return `<div class="spark-wrap">
+    <svg class="spark ${cls}" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none"
+      role="img" aria-label="24 hour price sparkline">
+      <polygon class="spark-area" points="${pad},${h - pad} ${coords.join(" ")} ${w - pad},${h - pad}"/>
+      <polyline class="spark-line" points="${coords.join(" ")}"/>
+    </svg>
+    <span class="spark-cap">24h price · ${pct(change24)}</span>
+  </div>`;
+}
+
+function deltaChip(t) {
+  if (t.is_new) return `<span class="tag new-badge">New</span>`;
+  if (t.score_delta == null || Math.abs(t.score_delta) < 0.5) return "";
+  const up = t.score_delta > 0;
+  return `<span class="tag delta ${up ? "good" : "bad"}" title="Score change since previous scan">${up ? "▲" : "▼"} ${Math.abs(t.score_delta).toFixed(1)}</span>`;
+}
+
 function card(t, i) {
   const oc = t.onchain || {};
   const bars = BAR_LABELS.map(([key, label, max]) => {
@@ -99,8 +126,10 @@ function card(t, i) {
     </div>
     <div class="card-subrow">
       <span class="verdict ${esc(t.verdict)}">${esc(t.verdict)}</span>
+      ${deltaChip(t)}
       ${tags}
     </div>
+    ${sparkline(t.sparkline_24h, t.price_change_h24)}
     <div class="nums">${metrics}</div>
     <div class="bars">${bars}</div>
     ${reasons ? `<ul class="reasons">${reasons}</ul>` : ""}
@@ -174,6 +203,16 @@ async function main() {
     .map(([, label, cls]) =>
       `<div class="hstat ${cls}"><b data-count>0</b><span>${label}</span></div>`).join("");
   document.querySelectorAll("[data-count]").forEach((el, i) => countUp(el, stats[i][0]));
+
+  const b = data.briefing;
+  if (b) {
+    document.getElementById("briefing-summary").textContent = b.summary || "";
+    document.getElementById("briefing-picks").innerHTML =
+      (b.top_picks || []).map((p) => `<li>${esc(p.line)}</li>`).join("");
+    document.getElementById("briefing-danger").innerHTML =
+      (b.danger || []).map((p) => `<li>${esc(p.line)}</li>`).join("");
+    document.getElementById("briefing").hidden = false;
+  }
 
   document.getElementById("methodology-text").textContent = data.methodology || "";
   document.getElementById("endpoints").innerHTML =

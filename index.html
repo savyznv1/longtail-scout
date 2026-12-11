@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=3">
+<link rel="stylesheet" href="styles.css?v=4">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230a0e14'/%3E%3Ccircle cx='14' cy='14' r='7' fill='none' stroke='%232dd4bf' stroke-width='2.5'/%3E%3Cline x1='19' y1='19' x2='26' y2='26' stroke='%232dd4bf' stroke-width='2.5' stroke-linecap='round'/%3E%3C/svg%3E">
 </head>
 <body>
@@ -63,6 +63,23 @@
         <span class="legend-item"><i class="dot dot-watch"></i>Watch ≥ 65</span>
         <span class="legend-item"><i class="dot dot-caution"></i>Caution 45–64</span>
         <span class="legend-item"><i class="dot dot-avoid"></i>Avoid &lt; 45</span>
+      </div>
+    </div>
+
+    <div id="briefing" class="briefing" hidden>
+      <div class="briefing-head">
+        <span class="briefing-kicker">Agent briefing</span>
+        <p id="briefing-summary"></p>
+      </div>
+      <div class="briefing-cols">
+        <div>
+          <h3 class="briefing-title picks">Top picks</h3>
+          <ol id="briefing-picks"></ol>
+        </div>
+        <div>
+          <h3 class="briefing-title danger">Handle with care</h3>
+          <ol id="briefing-danger"></ol>
+        </div>
       </div>
     </div>
 
@@ -164,6 +181,6 @@
   </div>
 </footer>
 
-<script src="app.js?v=3"></script>
+<script src="app.js?v=4"></script>
 </body>
 </html>

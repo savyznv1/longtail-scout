@@ -1,3 +1,7 @@
 .env
 *.key
 __pycache__/
+
+# demo intermediates
+demo/slides/
+demo/audio/

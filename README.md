@@ -4,6 +4,8 @@
 
 Built for the **Long Tail hackathon** (CoinGecko API × Superteam, AI Agents track).
 
+**Live dashboard:** https://savyznv1.github.io/longtail-scout/ · **Repo:** https://github.com/savyznv1/longtail-scout
+
 ## The problem
 
 Every day, hundreds of new tokens launch on Solana. The interesting ones — the
@@ -34,12 +36,26 @@ LongTail Scout is an autonomous research agent that runs a four-stage pipeline:
 Results are published to a static dashboard (`index.html`) that anyone can open
 during judging — no wallet, no login, no build step.
 
+### Agent features
+
+- **Agent briefing** — every scan opens with a deterministic briefing: the
+  top 3 picks, the 2 most dangerous tokens, new entrants since the last scan,
+  and the biggest score riser. Generated from the scan's own numbers, never
+  free-form text.
+- **24h sparklines** — hourly OHLCV closes per pool, rendered on every card.
+- **Scan-over-scan delta** — tokens new to the list get a `New` badge;
+  returning tokens show their score movement (▲/▼) versus the previous scan.
+- **Auto-refresh** — a GitHub Actions workflow (`.github/workflows/scan.yml`)
+  re-runs the agent every 6 hours and commits fresh `data/scan.json`, so the
+  GitHub Pages dashboard is never stale. It reads the key from the
+  `COINGECKO_API_KEY` repository secret.
+
 ## Architecture
 
 ```
 CoinGecko Pro API                          Solana mainnet RPC
 ├─ /onchain/.../trending_pools             ├─ getMultipleAccounts (parsed mints)
-├─ /onchain/.../new_pools                  ├─ getTokenLargestAccounts
+├─ /onchain/.../new_pools                  ├─ pool owner → DEX program
 ├─ /onchain/.../tokens/{mint}              └─ getTokenSupply (via parsed mint)
 └─ /search/trending (cross-check)
             \                              /
@@ -58,6 +74,7 @@ CoinGecko Pro API                          Solana mainnet RPC
 | `GET /api/v3/onchain/networks/solana/trending_pools` | Momentum candidates: price change (1h/6h/24h), volume, reserve, buys/sells, unique traders |
 | `GET /api/v3/onchain/networks/solana/new_pools` | Fresh launches — the true long tail, often pre-listing |
 | `GET /api/v3/onchain/networks/solana/tokens/{mint}/info` | Name, symbol, image, listing status, holder distribution, honeypot + developer-holding signals |
+| `GET /api/v3/onchain/networks/solana/pools/{pool}/ohlcv/hour` | 24 hourly closes per pool → sparkline on every card |
 | `GET /api/v3/search/trending` | Cross-check: is a candidate also trending CoinGecko-wide? |
 
 ## Solana on-chain component
@@ -67,9 +84,11 @@ Every scored token is verified live against Solana mainnet
 
 - `getMultipleAccounts` with `jsonParsed` — mint authority, freeze authority,
   supply, decimals for all candidate mints in one call.
-- `getTokenLargestAccounts` — top-holder concentration (top-1 and top-10
-  share of supply). Note: this includes pool vault accounts, so the dashboard
-  labels it as an upper bound rather than proof of insider control.
+- Pool account owner → DEX program identification (Orca, Raydium, Meteora,
+  pump.fun, PumpSwap).
+- Holder concentration comes from CoinGecko token-info (the public RPC's
+  `getTokenLargestAccounts` is rate-limited to unusability); it includes pool
+  vault accounts, so it is an upper bound, not proof of insider control.
 
 ## Run it
 
@@ -103,7 +122,7 @@ filtered out before scoring.
 
 ## Roadmap
 
-- Scheduled scans (every 15–30 min) with score-change alerts (Telegram/Discord).
+- Score-change alerts (Telegram/Discord) on top of the 6-hourly auto-scan.
 - Wallet-aware mode: score tokens against a user's existing holdings.
 - Backtesting: track how Watch/Caution/Avoid verdicts performed after 24h/7d.
 - More networks (Base, BNB Chain) via the same CoinGecko on-chain endpoints.

@@ -40,6 +40,7 @@ ENDPOINTS_USED = [
     "GET /api/v3/onchain/networks/solana/trending_pools",
     "GET /api/v3/onchain/networks/solana/new_pools",
     "GET /api/v3/onchain/networks/solana/tokens/{mint}/info",
+    "GET /api/v3/onchain/networks/solana/pools/{pool}/ohlcv/hour",
     "GET /api/v3/search/trending",
     "Solana RPC getMultipleAccounts (parsed mint accounts + pool programs)",
 ]
@@ -334,6 +335,91 @@ def enrich(cands: list[dict]) -> None:
             c["name"] = c["name"] or c["symbol"]
 
 
+def fetch_sparklines(cands: list[dict]) -> None:
+    """24h hourly close prices per pool from CoinGecko on-chain OHLCV."""
+    for c in cands:
+        c["sparkline_24h"] = []
+        try:
+            d = cg(f"/api/v3/onchain/networks/solana/pools/{c['pool_address']}"
+                   "/ohlcv/hour?aggregate=1&limit=24")
+            rows = d["data"]["attributes"]["ohlcv_list"]  # newest first
+            closes = [float(r[4]) for r in reversed(rows) if r[4]]
+            if len(closes) >= 2:
+                c["sparkline_24h"] = [float(f"{x:.6g}") for x in closes]
+        except Exception as e:
+            print(f"warn: ohlcv {str(c.get('symbol'))} failed: {e}",
+                  file=sys.stderr)
+
+
+def apply_delta(cands: list[dict]) -> str | None:
+    """Compare against the previous scan.json: mark new entrants and score
+    movement. Returns the previous scan timestamp, if any."""
+    prev = {}
+    prev_at = None
+    try:
+        old = json.loads(OUT.read_text())
+        prev_at = old.get("generated_at")
+        prev = {t["mint"]: t for t in old.get("tokens", [])}
+    except Exception:
+        pass
+    for c in cands:
+        p = prev.get(c["mint"])
+        c["is_new"] = p is None and bool(prev)
+        c["score_delta"] = round(c["score"] - p["score"], 1) if p else None
+        c["prev_rank"] = p.get("rank") if p else None
+    return prev_at
+
+
+def _fmt_usd(n) -> str:
+    if not n:
+        return "$0"
+    if n >= 1e6:
+        return f"${n/1e6:.2f}M"
+    if n >= 1e3:
+        return f"${n/1e3:.0f}k"
+    return f"${n:.0f}"
+
+
+def build_briefing(cands: list[dict]) -> dict:
+    """Deterministic agent briefing from this scan's own numbers."""
+    watch = [c for c in cands if c["verdict"] == "Watch"]
+    avoid = [c for c in cands if c["verdict"] == "Avoid"]
+    new = [c for c in cands if c.get("is_new")]
+    picks = []
+    for c in watch[:3]:
+        why = (c["reasons"][0] if c["reasons"] else "Highest composite score")
+        picks.append({
+            "symbol": c["symbol"], "score": c["score"],
+            "price_change_h24": c["price_change_h24"],
+            "reserve_usd": c["reserve_usd"],
+            "line": (f"{c['symbol']} scores {c['score']:.0f}/100 "
+                     f"({c['price_change_h24']:+.0f}% in 24h, "
+                     f"{_fmt_usd(c['reserve_usd'])} liquidity). {why}."),
+        })
+    danger_pool = sorted(avoid or cands,
+                         key=lambda c: (c["score"], -len(c["risk_flags"])))
+    danger = []
+    for c in danger_pool[:2]:
+        flag = (c["risk_flags"][0] if c["risk_flags"]
+                else "Weakest composite score in this scan")
+        danger.append({
+            "symbol": c["symbol"], "score": c["score"],
+            "line": (f"{c['symbol']} scores {c['score']:.0f}/100 — {flag}."),
+        })
+    movers = [c for c in cands if c.get("score_delta")]
+    riser = max(movers, key=lambda c: c["score_delta"], default=None)
+    summary = (f"Scanned {len(cands)} Solana long-tail tokens: "
+               f"{len(watch)} Watch, "
+               f"{sum(1 for c in cands if c['verdict'] == 'Caution')} Caution, "
+               f"{len(avoid)} Avoid.")
+    if new:
+        summary += f" {len(new)} new entrant{'s' if len(new) != 1 else ''} since the last scan."
+    if riser and riser["score_delta"] >= 3:
+        summary += (f" Biggest riser: {riser['symbol']} "
+                    f"▲{riser['score_delta']:.1f} points.")
+    return {"summary": summary, "top_picks": picks, "danger": danger}
+
+
 def main() -> int:
     started = datetime.now(timezone.utc)
     print("LongTail Scout scan starting…")
@@ -344,6 +430,7 @@ def main() -> int:
         return 1
     enrich(cands)
     verify_onchain(cands)
+    fetch_sparklines(cands)
     for c in cands:
         c.update(score_token(c))
         c["links"] = {
@@ -356,6 +443,8 @@ def main() -> int:
     cands.sort(key=lambda c: -c["score"])
     for i, c in enumerate(cands, 1):
         c["rank"] = i
+    prev_at = apply_delta(cands)
+    briefing = build_briefing(cands)
 
     # Cross-check: which candidates are also CoinGecko-wide trending?
     trending_ids = set()
@@ -372,6 +461,8 @@ def main() -> int:
         "generated_at": started.isoformat(),
         "network": "solana",
         "tokens_scanned": len(cands),
+        "previous_generated_at": prev_at,
+        "briefing": briefing,
         "endpoints_used": ENDPOINTS_USED,
         "methodology": (
             "Candidates come from CoinGecko on-chain trending and new Solana "
