@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LongTail Scout — AI agent for Solana long-tail tokens</title>
+<meta name="description" content="An AI agent that scans trending and brand-new Solana pools via CoinGecko, verifies every mint on-chain, and scores risk vs opportunity.">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="hero">
+  <div class="wrap">
+    <div class="badge">CoinGecko × Superteam · Long Tail Hackathon · AI Agents track</div>
+    <h1>🔭 LongTail Scout</h1>
+    <p class="tagline">An AI agent that hunts long-tail Solana tokens — it scans what is
+      moving on CoinGecko, verifies every mint on-chain, and tells you what is
+      worth watching, what to treat with caution, and what to avoid.</p>
+    <div class="meta" id="scan-meta">Loading latest scan…</div>
+    <div class="stats" id="scan-stats"></div>
+  </div>
+</header>
+
+<main class="wrap">
+  <section>
+    <h2>Latest scan</h2>
+    <div class="filters" role="group" aria-label="Filter by verdict">
+      <button data-filter="all" class="active">All</button>
+      <button data-filter="Watch">👀 Watch</button>
+      <button data-filter="Caution">⚠️ Caution</button>
+      <button data-filter="Avoid">⛔ Avoid</button>
+    </div>
+    <div id="tokens" class="grid"><p class="muted">Loading tokens…</p></div>
+  </section>
+
+  <section class="panel">
+    <h2>How the agent works</h2>
+    <ol class="steps">
+      <li><strong>Discover</strong> — pulls trending and brand-new Solana pools from
+        CoinGecko's on-chain (GeckoTerminal) endpoints, so it sees tokens hours
+        before they ever get a CoinGecko listing page.</li>
+      <li><strong>Verify</strong> — every candidate mint is checked against Solana
+        mainnet RPC: is the mint authority revoked, can wallets be frozen, how
+        concentrated is supply among the largest holders?</li>
+      <li><strong>Score</strong> — a transparent 0–100 composite: momentum 25 ·
+        liquidity &amp; turnover 25 · holder spread 20 · authority safety 15 ·
+        trust &amp; age 15.</li>
+      <li><strong>Explain</strong> — each token gets a verdict
+        (<em>Watch ≥ 65 · Caution 45–64 · Avoid &lt; 45</em>) with plain-language
+        reasons and risk flags, never just a number.</li>
+    </ol>
+    <p class="muted" id="methodology"></p>
+    <h3>CoinGecko endpoints used</h3>
+    <ul class="mono" id="endpoints"></ul>
+    <p class="muted">Holder concentration is computed from the 20 largest token
+      accounts and includes pool vaults, so it is an upper bound, not proof of
+      insider control. This is research tooling, not financial advice.</p>
+  </section>
+</main>
+
+<footer class="wrap muted">
+  Built for the Long Tail hackathon · Data: CoinGecko API + Solana mainnet RPC ·
+  <span id="generated-at"></span>
+</footer>
+
+<script src="app.js"></script>
+</body>
+</html>
