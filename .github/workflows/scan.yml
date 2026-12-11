@@ -1,0 +1,40 @@
+name: LongTail Scout scan
+
+on:
+  schedule:
+    - cron: "17 */6 * * *"   # every 6 hours (UTC)
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+concurrency:
+  group: longtail-scan
+  cancel-in-progress: false
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run agent scan
+        env:
+          COINGECKO_API_KEY: ${{ secrets.COINGECKO_API_KEY }}
+        run: python3 agent/scout.py
+
+      - name: Commit fresh scan data
+        run: |
+          git config user.name "longtail-scout[bot]"
+          git config user.email "longtail-scout@users.noreply.github.com"
+          git add data/scan.json
+          if git diff --cached --quiet; then
+            echo "scan.json unchanged — nothing to commit"
+          else
+            git commit -m "chore: refresh LongTail Scout scan data"
+            git push
+          fi
