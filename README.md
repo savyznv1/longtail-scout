@@ -46,9 +46,11 @@ during judging — no wallet, no login, no build step.
 - **Scan-over-scan delta** — tokens new to the list get a `New` badge;
   returning tokens show their score movement (▲/▼) versus the previous scan.
 - **Auto-refresh** — a GitHub Actions workflow (`.github/workflows/scan.yml`)
-  re-runs the agent every 6 hours and commits fresh `data/scan.json`, so the
-  GitHub Pages dashboard is never stale. It reads the key from the
-  `COINGECKO_API_KEY` repository secret.
+  re-runs the agent on a 6-hourly schedule and commits fresh `data/scan.json`
+  for the GitHub Pages dashboard (GitHub may delay scheduled runs on quiet
+  repos). Every scan is timestamped on the dashboard, so exactly how fresh
+  the data is stays visible. It reads the key from the `COINGECKO_API_KEY`
+  repository secret.
 
 ## Architecture
 
